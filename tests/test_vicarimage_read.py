@@ -210,19 +210,20 @@ def raw_path(data_dir: Path) -> Path:
 @pytest.mark.parametrize(('name', 'value'), [('HOST', 'AXP-VMS'), ('BHOST', 'VAX-VMS')])
 def test_vicarimage_from_file_keeps_the_file_hosts(raw_path: Path, name: str,
                                                    value: str) -> None:
-    # The header says which machines wrote the file, as VicarLabel reads it
+    """from_file keeps HOST and BHOST as the file's label gives them."""
     vim = VicarImage.from_file(raw_path)
     assert vim[name] == value
 
 
 def test_vicarimage_from_file_with_extraneous_bytes_keeps_the_file_host(
         raw_path: Path) -> None:
+    """from_file keeps the file's HOST when it also returns extraneous bytes."""
     (vim, _) = VicarImage.from_file(raw_path, extraneous='include')
     assert vim['HOST'] == 'AXP-VMS'
 
 
 def test_vicarimage_new_data_records_this_host(raw_path: Path) -> None:
-    # Replacing the array or binary header records the machine that supplied it
+    """Replacing the array or binary header records this machine as HOST or BHOST."""
     this_host = VicarImage.from_array(np.zeros((2, 2), dtype='uint8'))['HOST']
     vim = VicarImage.from_file(raw_path)
     vim.array = vim.array.copy()
@@ -232,6 +233,7 @@ def test_vicarimage_new_data_records_this_host(raw_path: Path) -> None:
 
 def test_vicarimage_written_unchanged_keeps_the_file_hosts(raw_path: Path,
                                                            tmp_path: Path) -> None:
+    """A file read and written back unchanged keeps its HOST and BHOST."""
     out = tmp_path / raw_path.name
     VicarImage.from_file(raw_path).write_file(out)
     vim = VicarImage.from_file(out)
@@ -239,6 +241,7 @@ def test_vicarimage_written_unchanged_keeps_the_file_hosts(raw_path: Path,
 
 
 def test_vicarimage_constructor_keeps_the_file_hosts(raw_path: Path) -> None:
+    """The constructor, given only a file path, keeps the file's HOST and BHOST."""
     vim = VicarImage(raw_path)
     assert (vim['HOST'], vim['BHOST']) == ('AXP-VMS', 'VAX-VMS')
 
@@ -250,7 +253,7 @@ def test_vicarimage_constructor_keeps_the_file_hosts(raw_path: Path) -> None:
 ])
 def test_vicarimage_constructor_records_this_host_for_supplied_data(
         raw_path: Path, override: str, expected: tuple[str, str]) -> None:
-    # Data the caller supplies is described as coming from this machine
+    """Data passed to the constructor is described as coming from this machine."""
     this_host = VicarImage.from_array(np.zeros((2, 2), dtype='uint8'))['HOST']
     from_file = VicarImage(raw_path)
     vim = VicarImage(raw_path, **{override: getattr(from_file, override)})
@@ -259,5 +262,13 @@ def test_vicarimage_constructor_records_this_host_for_supplied_data(
 
 
 def test_vicarimage_copy_keeps_the_file_hosts(raw_path: Path) -> None:
+    """A copy keeps the original's HOST and BHOST."""
     vim = VicarImage.from_file(raw_path).copy()
     assert (vim['HOST'], vim['BHOST']) == ('AXP-VMS', 'VAX-VMS')
+
+
+def test_vicarimage_empty_prefix_without_an_array_keeps_the_file_host(
+        data_dir: Path) -> None:
+    """An empty prefix for a file with no data array leaves HOST as the file gives it."""
+    vim = VicarImage(data_dir / 'C2069302_GEOMA.DAT', prefix=[])
+    assert vim['HOST'] == 'AXP-VMS'

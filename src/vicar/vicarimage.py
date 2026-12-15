@@ -136,7 +136,9 @@ class VicarImage:
 
         If the source is a file path, ``HOST`` and ``BHOST`` are as the file gives them,
         except that ``HOST`` names the machine running this code if `array` or `prefix`
-        is given, and ``BHOST`` does if `binheader` is given.
+        is given, and ``BHOST`` does if `binheader` is given. An empty `prefix`, given
+        without `array` for a file that has no data array, leaves ``HOST`` as the file
+        gives it.
         """
 
         self._filepath = None
