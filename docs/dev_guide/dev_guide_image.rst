@@ -43,6 +43,11 @@ and then update the label:
 * :attr:`~vicar.VicarImage.binheader` sets ``NLB``, ``BHOST`` to the machine running the
   code, and, for an array, ``BINTFMT`` or ``BREALFMT``.
 
+Removing data does not change ``HOST`` or ``BHOST``: setting
+:attr:`~vicar.VicarImage.array` or :attr:`~vicar.VicarImage.binheader` to None, or
+:attr:`~vicar.VicarImage.prefix` to None or an empty array, leaves them as they were. An
+empty binary header, ``b''``, does set ``BHOST``.
+
 Reading a file, through :meth:`~vicar.VicarImage.from_file` or the constructor, builds
 the object through these setters and then puts back the ``HOST`` and ``BHOST`` that the
 file's label gives, for the data that came from the file, so that the header says which

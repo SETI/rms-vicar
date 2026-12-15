@@ -599,10 +599,10 @@ class VicarImage:
                 True (the default) to require strict conformance to the VICAR standard;
                 False for a looser version of the standard.
 
-        The header gives every item as the file has it, ``HOST`` and ``BHOST`` included.
-        Setting :attr:`array`, :attr:`prefix`, or :attr:`binheader` afterward sets
-        ``HOST`` or ``BHOST`` to the machine running this code, as it does for any
-        VicarImage.
+        ``HOST`` and ``BHOST`` are as the file gives them, naming the machines that wrote
+        it. Setting new data in :attr:`array`, :attr:`prefix`, or :attr:`binheader`
+        afterward sets ``HOST`` or ``BHOST`` to the machine running this code, as it does
+        for any VicarImage.
 
         Returns:
             VicarImage | tuple[VicarImage, bytes | None]:
