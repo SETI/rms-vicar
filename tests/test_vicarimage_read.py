@@ -198,3 +198,66 @@ def test_vicarimage_strict(data_dir: Path, filename: str, name: str, value: obje
     assert vim[name] == value
 
 ##########################################################################################
+
+
+@pytest.fixture
+def raw_path(data_dir: Path) -> Path:
+    """A Voyager raw image, written with HOST='AXP-VMS' and BHOST='VAX-VMS'."""
+
+    return data_dir / 'C2069302_RAW.IMG'
+
+
+@pytest.mark.parametrize(('name', 'value'), [('HOST', 'AXP-VMS'), ('BHOST', 'VAX-VMS')])
+def test_vicarimage_from_file_keeps_the_file_hosts(raw_path: Path, name: str,
+                                                   value: str) -> None:
+    # The header says which machines wrote the file, as VicarLabel reads it
+    vim = VicarImage.from_file(raw_path)
+    assert vim[name] == value
+
+
+def test_vicarimage_from_file_with_extraneous_bytes_keeps_the_file_host(
+        raw_path: Path) -> None:
+    (vim, _) = VicarImage.from_file(raw_path, extraneous='include')
+    assert vim['HOST'] == 'AXP-VMS'
+
+
+def test_vicarimage_new_data_records_this_host(raw_path: Path) -> None:
+    # Replacing the array or binary header records the machine that supplied it
+    this_host = VicarImage.from_array(np.zeros((2, 2), dtype='uint8'))['HOST']
+    vim = VicarImage.from_file(raw_path)
+    vim.array = vim.array.copy()
+    vim.binheader = vim.binheader
+    assert (vim['HOST'], vim['BHOST']) == (this_host, this_host)
+
+
+def test_vicarimage_written_unchanged_keeps_the_file_hosts(raw_path: Path,
+                                                           tmp_path: Path) -> None:
+    out = tmp_path / raw_path.name
+    VicarImage.from_file(raw_path).write_file(out)
+    vim = VicarImage.from_file(out)
+    assert (vim['HOST'], vim['BHOST']) == ('AXP-VMS', 'VAX-VMS')
+
+
+def test_vicarimage_constructor_keeps_the_file_hosts(raw_path: Path) -> None:
+    vim = VicarImage(raw_path)
+    assert (vim['HOST'], vim['BHOST']) == ('AXP-VMS', 'VAX-VMS')
+
+
+@pytest.mark.parametrize(('override', 'expected'), [
+    ('array', ('this', 'VAX-VMS')),
+    ('prefix', ('this', 'VAX-VMS')),
+    ('binheader', ('AXP-VMS', 'this')),
+])
+def test_vicarimage_constructor_records_this_host_for_supplied_data(
+        raw_path: Path, override: str, expected: tuple[str, str]) -> None:
+    # Data the caller supplies is described as coming from this machine
+    this_host = VicarImage.from_array(np.zeros((2, 2), dtype='uint8'))['HOST']
+    from_file = VicarImage(raw_path)
+    vim = VicarImage(raw_path, **{override: getattr(from_file, override)})
+    names = tuple(this_host if host == 'this' else host for host in expected)
+    assert (vim['HOST'], vim['BHOST']) == names
+
+
+def test_vicarimage_copy_keeps_the_file_hosts(raw_path: Path) -> None:
+    vim = VicarImage.from_file(raw_path).copy()
+    assert (vim['HOST'], vim['BHOST']) == ('AXP-VMS', 'VAX-VMS')

@@ -33,13 +33,21 @@ The setters of :attr:`~vicar.VicarImage.array`, :attr:`~vicar.VicarImage.prefix`
 :attr:`~vicar.VicarImage.binheader` each validate the new value against the other two
 and then update the label:
 
-* :attr:`~vicar.VicarImage.array` sets ``FORMAT`` from the dtype, ``INTFMT`` or
-  ``REALFMT`` from its byte order, the dimensions from its shape, and ``RECSIZE`` from
-  the record width, and recomputes ``NLB`` from the binary header's length.
-* :attr:`~vicar.VicarImage.prefix` sets ``NBB`` and ``RECSIZE``, and sets ``FORMAT`` and
-  the byte-order parameters only where the data array does not already determine them.
-* :attr:`~vicar.VicarImage.binheader` sets ``NLB``, ``BHOST``, and, for an array,
-  ``BINTFMT`` or ``BREALFMT``.
+* :attr:`~vicar.VicarImage.array` sets ``HOST`` to the machine running the code,
+  ``FORMAT`` from the dtype, ``INTFMT`` or ``REALFMT`` from its byte order, the
+  dimensions from its shape, and ``RECSIZE`` from the record width, and recomputes
+  ``NLB`` from the binary header's length.
+* :attr:`~vicar.VicarImage.prefix` sets ``NBB`` and ``RECSIZE``; for a prefix that is
+  not empty, it also sets ``HOST``, and sets ``FORMAT`` and the byte-order parameters
+  only where the data array does not already determine them.
+* :attr:`~vicar.VicarImage.binheader` sets ``NLB``, ``BHOST`` to the machine running the
+  code, and, for an array, ``BINTFMT`` or ``BREALFMT``.
+
+Reading a file, through :meth:`~vicar.VicarImage.from_file` or the constructor, builds
+the object through these setters and then puts back the ``HOST`` and ``BHOST`` that the
+file's label gives, for the data that came from the file, so that the header says which
+machines wrote it until the caller replaces that data. :meth:`~vicar.VicarImage.copy`
+keeps the original's ``HOST`` and ``BHOST`` in the same way.
 
 Each setter raises :class:`~vicar.VicarError`, and leaves the object unchanged, when the
 new value cannot coexist with the others: a data array and prefix whose first two
