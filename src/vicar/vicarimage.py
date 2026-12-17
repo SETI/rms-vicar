@@ -133,9 +133,16 @@ class VicarImage:
                 False for a looser version of the standard. If `source` is a VicarLabel,
                 this input is ignored; the value already assigned to the `source` is used
                 instead.
+
+        If the source is a file path, ``HOST`` and ``BHOST`` are as the file gives them,
+        except that ``HOST`` names the machine running this code if `array` or `prefix`
+        is given, and ``BHOST`` does if `binheader` is given. An empty `prefix`, given
+        without `array` for a file that has no data array, leaves ``HOST`` as the file
+        gives it.
         """
 
         self._filepath = None
+        file_hosts = {}
 
         if not source:
             self._label = VicarLabel([], strict=strict)
@@ -146,6 +153,15 @@ class VicarImage:
             info = VicarImage._read_file(self.filepath, extraneous='ignore',
                                          strict=strict)
             (self._label, array1, prefix1, binheader1) = info
+
+            # HOST and BHOST say which machines wrote the file. They are kept for data
+            # that comes from the file and set to this machine for data the caller
+            # supplies (#34).
+            file_hosts = VicarImage._hosts(self._label)
+            if array is not None or prefix is not None:
+                del file_hosts['HOST']
+            if binheader is not None:
+                del file_hosts['BHOST']
 
             if array is None:
                 array = array1
@@ -162,6 +178,7 @@ class VicarImage:
         self.array = array
         self.prefix = prefix
         self.binheader = binheader
+        self._set_hosts(file_hosts)
 
     ######################################################################################
     # Properties
@@ -494,8 +511,10 @@ class VicarImage:
             VicarImage: The copy.
         """
 
-        return VicarImage(source=self.label.copy(), array=self._array,
-                          prefix=self._prefix, binheader=self._binheader)
+        vim = VicarImage(source=self.label.copy(), array=self._array,
+                         prefix=self._prefix, binheader=self._binheader)
+        vim._set_hosts(VicarImage._hosts(self._label))
+        return vim
 
     def deepcopy(self):
         """An independent (deep) copy of this VicarImage.
@@ -582,6 +601,11 @@ class VicarImage:
                 True (the default) to require strict conformance to the VICAR standard;
                 False for a looser version of the standard.
 
+        ``HOST`` and ``BHOST`` are as the file gives them, naming the machines that wrote
+        it. Setting new data in :attr:`array`, :attr:`prefix`, or :attr:`binheader`
+        afterward sets ``HOST`` or ``BHOST`` to the machine running this code, as it does
+        for any VicarImage.
+
         Returns:
             VicarImage | tuple[VicarImage, bytes | None]:
                 A VicarImage or a tuple containing:
@@ -593,7 +617,13 @@ class VicarImage:
 
         info = VicarImage._read_file(filepath, extraneous=extraneous, strict=strict)
         (label, data, prefix, binheader) = info[:4]
+
+        # Setting the array, prefix, or binary header records this machine as HOST or
+        # BHOST, which is right for data a caller supplies. These came from the file, so
+        # the header keeps the machines that wrote it (#34).
+        hosts = VicarImage._hosts(label)
         vim = VicarImage(source=label, array=data, prefix=prefix, binheader=binheader)
+        vim._set_hosts(hosts)
 
         if extraneous == 'include':
             return (vim, info[4])
@@ -1322,6 +1352,31 @@ class VicarImage:
     ######################################################################################
     # Utilities
     ######################################################################################
+
+    @staticmethod
+    def _hosts(label):
+        """The HOST and BHOST values of a label.
+
+        Parameters:
+            label (VicarLabel): The label.
+
+        Returns:
+            dict[str, str]: HOST and BHOST, each keyed by name.
+        """
+
+        return {'HOST': label['HOST'], 'BHOST': label['BHOST']}
+
+    def _set_hosts(self, hosts):
+        """Set HOST and BHOST in the label, after the setters have set them to this
+        machine.
+
+        Parameters:
+            hosts (dict[str, str]): The values to set, keyed by name; either may be
+                absent.
+        """
+
+        for (name, value) in hosts.items():
+            self._label[name] = value
 
     @staticmethod
     def _intfmt(x):
